@@ -1,0 +1,53 @@
+package model;
+
+import java.sql.Timestamp;
+
+public class Booking {
+    private final String bookingId;
+    private final Passenger passenger;
+    private final Flight flight;
+    private String status;
+    private Timestamp BookingDate;
+
+    public Booking(String bookingId, Passenger passenger, Flight flight, String string) {
+        this.bookingId = bookingId;
+        this.passenger = passenger;
+        this.flight = flight;
+        this.status = "CONFIRMED"; // Default status
+    }
+
+
+    public String getBookingId() {
+        return bookingId;
+    }
+
+    public Passenger getPassenger() {
+        return passenger;
+    }
+
+    public Flight getFlight() {
+        return flight;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    @Override
+  public String toString() {
+        return String.format("Booking ID: %s | Flight: %s (%s -> %s) | Passenger: %s | Status: %s | Price: $%.0f",
+                bookingId, flight.getFlightNumber(), flight.getSource(), flight.getDestination(), passenger.getName(), status, flight.getPrice());
+    }
+
+
+	public void setBookingDate(Timestamp timestamp) {
+		// TODO Auto-generated method stub
+		
+	}
+}
+

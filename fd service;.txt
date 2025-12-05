@@ -1,0 +1,51 @@
+package service;
+
+import dao.FlightDAO;
+import model.Flight;
+import exception.DatabaseException;
+
+import java.sql.SQLException;
+import java.util.List;
+
+public class FlightService {
+    
+    private FlightDAO dao;
+
+    public FlightService() throws DatabaseException, SQLException { 
+        dao = new FlightDAO(); 
+    }
+
+    public List<Flight> getAllFlights() throws DatabaseException { 
+        return dao.findAll();
+    }
+
+    public Flight findById(String id) throws DatabaseException { 
+        return dao.findById(id); 
+    }
+
+    // ✅ FIXED: Clean input before sending to DAO
+    public List<Flight> searchByRoute(String s, String d) throws DatabaseException {
+
+        // Trim + lowercase input to avoid search mismatch
+        String source = s.trim().toLowerCase();
+        String destination = d.trim().toLowerCase();
+
+        return dao.searchByRoute(source, destination);
+    }
+
+    public List<Flight> getAvailableFlights() throws DatabaseException { 
+        return dao.findAvailableFlight();
+    }
+
+    public List<Flight> sortByPrice() throws DatabaseException {
+        return dao.sortByPrice();
+    }
+
+    // ❌ Your old version caused infinite recursion
+    // ✅ Fixed version:
+    public List<Flight> displayAllFlights() throws DatabaseException {
+        List<Flight> flights = dao.findAll();
+        flights.forEach(System.out::println);
+        return flights;
+    }
+}

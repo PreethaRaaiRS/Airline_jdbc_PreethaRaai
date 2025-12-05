@@ -1,0 +1,82 @@
+package model;
+
+public class Flight {
+    private String flightId;
+    private String flightNumber;
+    private String source;
+    private String destination;
+    private double price;
+    private int totalSeats;
+    private int availableSeats; // Updated from totalSeats
+
+    public Flight(String flightId, String flightNumber, String source, String destination, double price, int totalSeats, int availableSeats) {
+        this.flightId = flightId;
+        this.flightNumber = flightNumber;
+        this.source = source;
+        this.destination = destination;
+        this.price = price;
+        this.totalSeats = totalSeats;
+        this.availableSeats = availableSeats; // Initialize available seats
+    }
+
+    
+    public Flight(String string, String string2, String string3, int int1, double double1, int int2) {
+		// TODO Auto-generated constructor stub
+	}
+
+
+	// Key Method: Prevents race condition with synchronized keyword
+    public synchronized boolean bookSeat() {
+        if (availableSeats > 0) {
+            availableSeats--;
+            return true;
+        }
+        return false;
+    }
+
+    // Key Method: Safely increments available seats
+  public synchronized void releaseSeat() {
+        availableSeats++;
+    }
+
+    // Standard Getters (Final fields only need getters)
+    public String getFlightId() {
+        return flightId;
+    }
+
+    public String getFlightNumber() {
+        return flightNumber;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public String getDestination() {
+        return destination;
+    }
+
+    public double getPrice() {
+        return price;
+    }
+
+    public int getTotalSeats() {
+        return totalSeats;
+    }
+
+    // Setter for availableSeats (if needed outside the synchronized methods)
+    public void setAvailableSeats(int availableSeats) {
+        this.availableSeats = availableSeats;
+    }
+
+    // Getter for availableSeats
+    public int getAvailableSeats() {
+        return availableSeats;
+    }
+
+    @Override
+    public String toString() { // [cite: 35]
+        String seatStatus = availableSeats > 0 ? "Seats: " + availableSeats : "FULL";
+        return String.format("%s | %s | %s -> %s | $%.0f | %s", flightId, flightNumber, source, destination, price, seatStatus);
+    }
+}

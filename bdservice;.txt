@@ -1,0 +1,124 @@
+package service;
+
+import dao.BookingDAO;
+import dao.PassengerDAO;
+import dao.FlightDAO;
+import exception.DatabaseException;
+import exception.FlightFullException;
+import exception.BookingNotFoundException;
+import model.Booking;
+import model.Passenger;
+import model.Flight;
+import util.DBConnection;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.List;
+
+public class BookingService {
+
+    private BookingDAO bookingDAO;
+    private PassengerDAO passengerDAO;
+    private FlightDAO flightDAO;
+    private Connection connection;
+
+    public BookingService() throws DatabaseException, SQLException {
+        bookingDAO = new BookingDAO();
+        passengerDAO = new PassengerDAO();
+        flightDAO = new FlightDAO();
+        connection = DBConnection.getConnection();
+    }
+
+    // CREATE BOOKING
+    public Booking createBooking(Passenger passenger, Flight flight)
+            throws FlightFullException, DatabaseException {
+
+        try {
+            connection.setAutoCommit(false);
+
+            // Lock the flight row
+            Flight locked = flightDAO.findByIdForUpadate(flight.getFlightId());
+            if (locked == null) {
+                connection.rollback();
+                throw new DatabaseException("Flight not found");
+            }
+
+            if (locked.getAvailableSeats() <= 0) {
+                connection.rollback();
+                throw new FlightFullException("Flight " + locked.getFlightNumber() + " is full");
+            }
+
+            // Insert passenger if not exists
+            if (!passengerDAO.existsById(passenger.getPassengerId())) {
+                passengerDAO.insertPassenger(passenger);
+            }
+
+            // Create booking ID
+            String bookingId = "BK" + System.currentTimeMillis();
+
+            Booking booking = new Booking(bookingId, passenger, locked, "CONFIRMED");
+
+            bookingDAO.insertBooking(booking);
+
+            // Reduce seat count
+            int newSeats = locked.getAvailableSeats() - 1;
+            flightDAO.updateAvailableSeats(locked.getFlightId(), newSeats);
+
+            connection.commit();
+            return booking;
+
+        } catch (SQLException e) {
+            try { connection.rollback(); } catch (SQLException ignored) {}
+            throw new DatabaseException("Booking failed: " + e.getMessage(), e);
+        } finally {
+            try { connection.setAutoCommit(true); } catch (SQLException ignored) {}
+        }
+    }
+
+    // CANCEL BOOKING
+    public Booking cancelBooking(String bookingId)
+            throws BookingNotFoundException, DatabaseException {
+
+        try {
+            connection.setAutoCommit(false);
+
+            Booking b = bookingDAO.findById(bookingId);
+            if (b == null) {
+                connection.rollback();
+                throw new BookingNotFoundException(bookingId);
+            }
+
+            bookingDAO.updateStatus(bookingId, "CANCELLED");
+
+            // Lock the flight row
+            Flight locked = flightDAO.findByIdForUpadate(b.getFlight().getFlightId());
+
+            // Increase seat count by 1
+            flightDAO.updateAvailableSeats(locked.getFlightId(), locked.getAvailableSeats() + 1);
+
+            connection.commit();
+
+            b.setStatus("CANCELLED");
+            return b;
+
+        } catch (SQLException e) {
+            try { connection.rollback(); } catch (SQLException ignored) {}
+            throw new DatabaseException("Cancel booking failed", e);
+        } finally {
+            try { connection.setAutoCommit(true); } catch (SQLException ignored) {}
+        }
+    }
+
+    // OTHER SERVICES
+    public List<Booking> getBookingsByPassenger(String passengerId) throws DatabaseException {
+        return bookingDAO.findByPassengerId(passengerId);
+    }
+
+    public List<Booking> getAllConfirmedBookings() throws DatabaseException {
+        return bookingDAO.findAllConfirmed();
+    }
+
+    public double calculateTotalRevenue() throws DatabaseException {
+        return bookingDAO.calculateTotalRevenue();
+    }
+}

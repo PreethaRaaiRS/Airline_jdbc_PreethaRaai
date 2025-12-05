@@ -1,0 +1,39 @@
+package thread;
+
+import service.BookingService;
+import model.Passenger;
+import model.Flight;
+import model.Booking;
+import exception.FlightFullException;
+import exception.DatabaseException;
+
+public class BookingThread extends Thread {
+    private BookingService service;
+    private Passenger passenger;
+    private Flight flight;
+    private String threadName;
+
+    public BookingThread(BookingService service, Passenger p, Flight f, String name) {
+        this.service = service;
+        this.passenger = p;
+        this.flight = f;
+        this.threadName = name;
+    }
+ 
+
+    @Override
+    public void run() {
+        try {
+            System.out.println(threadName + " trying to book...");
+            Thread.sleep(300);
+            Booking b = service.createBooking(passenger, flight);
+            System.out.println(threadName + " SUCCESS - " + b.getBookingId());
+        } catch (FlightFullException e) {
+            System.out.println(threadName + " FAILED - " + e.getMessage());
+        } catch (DatabaseException e) {
+            System.out.println(threadName + " DB ERROR - " + e.getMessage());
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+    }
+}

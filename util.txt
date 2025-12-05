@@ -1,0 +1,90 @@
+package util;
+import java.sql.Connection;
+
+import java.util.Properties;
+import java.sql.Driver;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.io.InputStream;
+import java.io.IOException;
+
+public class DBConnection 
+{ 
+  private static Connection connection = null;  
+  private  static String DB_URL;
+  private  static String  DB_USERNAME;
+  private  static String  DB_PASSWORD;
+  private  static String DB_DRIVER;
+  
+  private DBConnection(){}
+//Corrected static block:
+static 
+{
+	Properties ps=new Properties();
+	  try(InputStream fis = DBConnection.class.getClassLoader().getResourceAsStream("DB.Properties"))
+	  {
+		  
+		  if (fis == null)
+		  {
+	            throw new IOException("DB.Properties file NOT found in classpath");
+	        }
+       ps.load(fis);
+       DB_URL      = ps.getProperty("db.url");
+       DB_USERNAME = ps.getProperty("db.username");
+       DB_PASSWORD = ps.getProperty("db.password");
+       DB_DRIVER   = ps.getProperty("db.driver"); // Use the KEY name
+   }
+   catch(IOException e)
+   {
+       System.out.println("Error loading db.Properties file: " + e.getMessage()); 
+   }
+}
+  public static Connection getConnection()throws SQLException
+  {
+	  try
+	  {
+		  if(connection==null||connection.isClosed())
+		  {
+			  Class.forName(DB_DRIVER);
+			  connection=DriverManager.getConnection(DB_URL,DB_USERNAME,DB_PASSWORD);  
+		  }
+	  }
+	  catch(ClassNotFoundException e)
+	  {
+		  System.out.println("PostgreSQL JDBC Driver not found: " + e.getMessage());
+		  throw new RuntimeException("PostgreSQL JDBC Driver not found.", e);
+	  }
+	  catch(SQLException e)
+	  {
+		  System.out.println("sql connection error:"+e.getMessage());
+	  }
+	  return connection;
+  }
+  public static void closeConnection()
+  {
+	    if(connection!=null)
+		  {
+			try {
+				connection.close();
+			}
+			catch(SQLException e)
+			{
+				System.out.println(e.getMessage());
+			}
+		  }
+	 }
+  public static void close() {
+	  if (connection != null) {
+	        try {
+	        	
+	            // In a real application, this is where you call connection.close()
+	            // Example for a simulated connection:
+	            System.out.println("Simulating database connection closed.");
+	            connection = null;
+	        } catch (Exception e) {
+	            // Handle any closing errors
+	            e.printStackTrace();
+	        }	
+  }
+}
+}

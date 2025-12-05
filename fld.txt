@@ -1,0 +1,233 @@
+package dao;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.ResultSet;
+import java.util.*;
+import exception.DatabaseException;
+import model.Flight;
+import util.DBConnection;
+
+public class FlightDAO 
+{
+	
+  private Connection connection;
+  
+  public FlightDAO() throws DatabaseException, SQLException
+  {
+	  this.connection= DBConnection.getConnection(); 
+  }
+  public void insertFlight(Flight Flight) throws DatabaseException
+  {
+	  String sql="INSERT INTO flights(flight_id, flight_number, source, destination, price, total_seats, available_seats)"
+			     +"VALUES(?, ?, ?, ?, ?, ?, ?)";
+	  try(PreparedStatement st=connection.prepareStatement(sql)){
+		     st.setString(1,Flight.getFlightId());
+		     st.setString(2,Flight.getFlightNumber());
+		     st.setString(3,Flight.getSource());
+		     st.setString(4, Flight.getDestination());
+		     st.setDouble(5,Flight.getPrice());
+		     st.setInt(6,Flight.getTotalSeats());
+		     st.setInt(7, Flight.getAvailableSeats());
+		     
+		     st.executeUpdate();
+	  }
+	  catch(SQLException e)
+	  {
+		  throw new  DatabaseException("Error"+e);
+	  }
+  }
+	  
+	  public Flight findById(String flightid) throws DatabaseException
+	  {
+		  String sq="SELECT*FROM flights WHERE flight_id=?";
+		  
+		  try(PreparedStatement p=connection.prepareStatement(sq)){
+		      p.setString(1,flightid);
+		      try(ResultSet rs=p.executeQuery())
+		       {
+		         if(rs.next())
+		         {
+			        System.out.println("flight id is found");
+			        String s=rs.getString("flight_id");
+			        String number = rs.getString("flight_number");
+                    String source = rs.getString("source");
+                    String destination = rs.getString("destination");
+                    double price = rs.getDouble("price");
+                    int totalSeats = rs.getInt("total_seats");
+                    int availableSeats = rs.getInt("available_seats");
+			        return new Flight(s,number,source,destination,price,totalSeats,availableSeats);
+		         }
+			  return null;
+		     }
+		      
+		  }
+		  catch (SQLException e) {
+		        throw new DatabaseException("Error fetching flight by id", e);
+		    }
+		  
+	  }
+	  
+	  public List<Flight>findAll() throws DatabaseException
+	  {
+		  String st="SELECT * FROM flights";
+		  ArrayList<Flight> l=new ArrayList<>();
+		  try(PreparedStatement prs=connection.prepareStatement(st);
+		   ResultSet rs=prs.executeQuery())
+		  {
+		  while(rs.next())
+		  {
+			  String s=rs.getString("flight_id");
+		      String number = rs.getString("flight_number");
+              String source = rs.getString("source");
+              String destination = rs.getString("destination");
+              double price = rs.getDouble("price");
+              int totalSeats = rs.getInt("total_seats");
+              int availableSeats = rs.getInt("available_seats");
+              
+              Flight f=new Flight(s,number,source,destination,price,totalSeats,availableSeats);
+              l.add(f);
+//              return l;
+		  }
+		  return l;
+		  }
+		  catch(SQLException e)
+		  {
+			  throw new DatabaseException("error"+e);
+		  }
+		  
+	  }
+	  public List<Flight> searchByRoute(String source, String destination) throws DatabaseException {
+
+		    String sql = "SELECT * FROM flights WHERE LOWER(source) = ? AND LOWER(destination) = ?";
+		    List<Flight> flights = new ArrayList<>();
+
+		    try (PreparedStatement ps = connection.prepareStatement(sql)) {
+
+		        ps.setString(1, source.trim().toLowerCase());
+		        ps.setString(2, destination.trim().toLowerCase());
+
+		        try (ResultSet rs = ps.executeQuery()) {
+
+		            while (rs.next()) {
+
+		                Flight f = new Flight(
+		                        rs.getString("flight_id"),
+		                        rs.getString("flight_number"),
+		                        rs.getString("source"),
+		                        rs.getString("destination"),
+		                        rs.getDouble("price"),
+		                        rs.getInt("total_seats"),
+		                        rs.getInt("available_seats")
+		                );
+
+		                flights.add(f);
+		            }
+		        }
+		        return flights;
+
+		    } catch (SQLException e) {
+		        throw new DatabaseException("Error searching flights by route: " + e.getMessage(), e);
+		    }
+		}
+
+	  public List<Flight>sortByPrice() throws DatabaseException
+	  {
+		  List<Flight>l1=new ArrayList<>();
+		  String s1="SELECT * FROM flights ORDER BY price ASC";
+		  try(PreparedStatement s2=connection.prepareStatement(s1);
+				  ResultSet rs=s2.executeQuery())
+		  {
+			  while(rs.next())
+			  {
+			  Flight f=new Flight(
+					    rs.getString("flight_id"),
+		                rs.getString("flight_number"),
+		                rs.getString("source"),
+		                rs.getString("destination"),
+		                rs.getDouble("price"),
+		                rs.getInt("total_seats"),
+		                rs.getInt("available_seats")
+		            );
+					l1.add(f);  
+			  }  
+		  }
+		  catch(SQLException e)
+		  {
+			  throw new DatabaseException("error(sort price)"+e);
+		  }
+		  return l1;
+	  }
+	  
+	  public List<Flight> findAvailableFlight() throws DatabaseException
+	  {
+	      List<Flight> l1 = new ArrayList<>();
+	      String str = "SELECT * FROM flights WHERE available_seats > 0";
+
+	      try (PreparedStatement prep = connection.prepareStatement(str);
+	           ResultSet rs = prep.executeQuery()) 
+	      {
+	          while (rs.next()) {
+	              Flight f = new Flight(
+	                  rs.getString("flight_id"),
+	                  rs.getString("flight_number"),
+	                  rs.getString("source"),
+	                  rs.getString("destination"),
+	                  rs.getDouble("price"),
+	                  rs.getInt("total_seats"),
+	                  rs.getInt("available_seats")
+	              );
+	              l1.add(f);
+	          }
+	      } 
+	      catch (SQLException e) {
+	          throw new DatabaseException("error(availableseats): " + e.getMessage(), e);
+	      }
+
+	      return l1;
+	  }
+
+	  public Flight findByIdForUpadate(String flightid) throws DatabaseException
+	  {
+	      String sql = "SELECT * FROM flights WHERE flight_id = ? FOR UPDATE";
+
+	      try (PreparedStatement st = connection.prepareStatement(sql)) {
+
+	          // ✔ Set parameter
+	          st.setString(1, flightid);
+
+	          try (ResultSet rs = st.executeQuery()) {
+
+	              if (rs.next()) {
+	                  return new Flight(
+	                      rs.getString("flight_id"),
+	                      rs.getString("flight_number"),
+	                      rs.getString("source"),
+	                      rs.getString("destination"),
+	                      rs.getDouble("price"),
+	                      rs.getInt("total_seats"),
+	                      rs.getInt("available_seats")
+	                  );
+	              } else {
+	                  return null;
+	              }
+	          }
+
+	      } catch (SQLException e) {
+	          throw new DatabaseException("fetch flightid: " + e.getMessage(), e);
+	      }
+	  }
+
+	  public void updateAvailableSeats(String flightId, int seats) throws DatabaseException {
+		    String sql = "UPDATE flights SET available_seats = ? WHERE flight_id = ?";
+
+		    try (PreparedStatement ps = connection.prepareStatement(sql)) {
+		        ps.setInt(1, seats);
+		        ps.setString(2, flightId);
+		        ps.executeUpdate();
+		    } catch (SQLException e) {
+		        throw new DatabaseException("updateAvailableSeats failed: " + e.getMessage(), e);
+		    }
+		}
+
+}
